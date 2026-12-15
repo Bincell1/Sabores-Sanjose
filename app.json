@@ -31,7 +31,7 @@
       "shortName": "Sabores San José",
       "lang": "es-NI",
       "dir": "ltr",
-      "description": "Menú de Sabores San José, Nicaragua. Precios expresados en córdobas nicaragüenses (NIO)."
+      "description": "Menú de Sabores San José, Nicaragua. Precios expresados en córdobas nicaragüenses (C$)."
     },
     "plugins": [
       "expo-asset"

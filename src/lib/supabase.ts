@@ -24,8 +24,8 @@ export const isSupabaseConfigured = Boolean(url && key);
 export const signInAdmin = async (email: string, password: string) => {
   const response = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ email, password }) });
   const data = await response.json();
-  if (!response.ok) return { user: null, error: data };
-  if (!data.access_token) return { user: null, error: { message: 'Supabase respondió sin access_token.' } };
+  if (!response.ok) return { user: null, error: { message: data?.error_description ?? data?.msg ?? data?.message ?? `Error de autenticación (${response.status}).` } };
+  if (!data.access_token) return { user: null, error: { message: data?.error_description ?? data?.msg ?? data?.message ?? 'Supabase no devolvió una sesión.' } };
   accessToken = data.access_token;
   const userResult = data.user ? { data: data.user, error: null } : await authRequest('user', 'GET');
   return { user: userResult.data, error: userResult.error };

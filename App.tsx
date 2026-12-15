@@ -64,10 +64,17 @@ function AdminGate({ onUnlock, onBack }: { onUnlock: () => void; onBack: () => v
   const submitSupabase = async () => {
     if (!isSupabaseConfigured) return setError('Falta configurar la conexión con Supabase.');
     setLoading(true); setError('');
-    const { user, error: signInError } = await signInAdmin(email.trim(), password);
-    if (signInError || !user) { console.error('Supabase sign-in error', signInError); setError(signInError?.message ? `Supabase: ${signInError.message}` : 'Supabase no devolvió una sesión.'); setLoading(false); return; }
-    if (!(await isCurrentAdmin(user.id))) { signOutAdmin(); setError('Este usuario no tiene permisos de administrador.'); setLoading(false); return; }
-    setLoading(false); onUnlock();
+    try {
+      const { user, error: signInError } = await signInAdmin(email.trim(), password);
+      if (signInError || !user) { console.error('Supabase sign-in error', signInError); setError(signInError?.message ? `Supabase: ${signInError.message}` : 'Supabase no devolvió una sesión.'); return; }
+      if (!(await isCurrentAdmin(user.id))) { signOutAdmin(); setError('Este usuario no tiene permisos de administrador.'); return; }
+      onUnlock();
+    } catch (error) {
+      console.error('No se pudo conectar con Supabase desde el entorno local', error);
+      setError(`No se pudo conectar con Supabase. ${error instanceof Error ? error.message : 'Revisa la conexión y reinicia el servidor local.'}`);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const recover = async () => {
@@ -153,7 +160,7 @@ function Home({ activeTab, menuProducts, menuCategories, favorites, toggleFavori
   useEffect(() => { AsyncStorage.getItem(NOTIFICATIONS_READ_STORAGE_KEY).then(value => { if (value) { const saved = JSON.parse(value); if (Array.isArray(saved)) setReadNotifications(saved.filter(item => typeof item === 'string')); } }).catch(error => console.warn('No se pudieron cargar las notificaciones', error)); }, []);
   const markNotificationsRead = () => { const ids = notifications.map(item => item.id); setReadNotifications(ids); void AsyncStorage.setItem(NOTIFICATIONS_READ_STORAGE_KEY, JSON.stringify(ids)); };
   useEffect(() => { const timer = carouselProducts.length ? setInterval(() => setCarouselIndex(index => (index + 1) % carouselProducts.length), 4800) : undefined; return () => { if (timer) clearInterval(timer); }; }, [carouselProducts.length]);
-  const filtered = useMemo(() => activeTab === 'favorites' ? visibleProducts.filter(product => favorites.includes(product.id)) : visibleProducts.filter(product => category === 'Todos' || product.category === category), [activeTab, category, favorites, visibleProducts]);
+  const filtered = useMemo(() => activeTab === 'favorites' ? menuProducts.filter(product => favorites.includes(product.id)) : menuProducts.filter(product => category === 'Todos' || product.category === category), [activeTab, category, favorites, menuProducts]);
   const isContact = activeTab === 'contact';
   const isAdmin = activeTab === 'admin';
 
@@ -199,8 +206,8 @@ function AppShell() {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.lang = 'es-NI';
-    document.documentElement.setAttribute('data-currency', 'NIO');
-    const description = 'Menú de Sabores San José, Nicaragua. Precios en córdobas nicaragüenses (NIO).';
+    document.documentElement.setAttribute('data-currency', 'C$');
+    const description = 'Menú de Sabores San José, Nicaragua. Precios en córdobas nicaragüenses (C$).';
     let meta = document.querySelector('meta[name="description"]');
     if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'description'); document.head.appendChild(meta); }
     meta.setAttribute('content', description);
